@@ -1,0 +1,11 @@
+# Older builds stay on this computer only
+alhamra_site_tracker_site*/
+alhamra_site_tracker_site*.zip
+site_observation_tracker_21.zip
+site_observation_tracker_22.zip
+
+# Never upload
+.env*
+*.key
+*.pem
+sot_backup_*.json
