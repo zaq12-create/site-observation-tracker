@@ -1,22 +1,23 @@
 # Site Observation Tracker
 
-Build 24. A single-page app (Supabase backend) for site safety observations and incidents.
+Build 25. A single-page app (Supabase backend) for site safety observations and incidents.
 
 | Path | What it is |
 | --- | --- |
-| `build24/` | The app, current build |
-| `site_observation_tracker_24.zip` | The same app, zipped |
-| `build23/`, `site_observation_tracker_23.zip` | The previous build |
+| `build25/` | The app, current build |
+| `site_observation_tracker_25.zip` | The same app, zipped |
+| `build23/`, `build24/` and their zips | Earlier builds |
 | `migration_build22.sql` | Build 22 database changes (needed first) |
 | `migration_build23.sql` | Build 23 database changes |
 | `migration_build23_private_photos.sql` | Makes photos private. Run last |
-| `tests/test.js` | Code checks: `node tests/test.js build24/index.html` |
+| `migration_build25.sql`, then `migration_build25b.sql` | Build 25 database changes |
+| `tests/test.js`, `tests/test_sync.js` | Code checks: `node tests/test.js build25/index.html` |
 
 The SQL from builds 20 and 21 and earlier is also needed for a new database and is not in this repository.
 
 ## Status
 
-Build 24 is live. It highlights selected incident kinds and needs no SQL. The code checks pass.
+Build 25 is live. Its two SQL files were run and reported ok. The code checks pass.
 Build 23 was checked signed in as admin only; other roles have not been confirmed.
 
 ## Build 23 release order
