@@ -32,6 +32,7 @@ const ctx = {
   window: { jspdf: { jsPDF } },
   localStorage: (()=>{ const m = {}; return { getItem:k=>(k in m ? m[k] : null), setItem:(k,v)=>{ m[k] = String(v); } }; })(),
   offlineCloseoutPendingFor: () => false,
+  needLib: async () => {},   // build 27: the PDF tool is already loaded here
   // photos: each attachment names one of the fixture images
   logBlockPhotoSources: o => ({ obsFiles:(o._files || []).map((k,i)=>({ id:o.id*100+i, key:k, file_type:'image' })),
                                 closeoutFiles:(o._co || []).map((k,i)=>({ id:o.id*100+50+i, key:k, file_type:'image' })) }),
