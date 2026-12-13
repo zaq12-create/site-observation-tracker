@@ -25,7 +25,7 @@ function table(name){
   return q;
 }
 const ctx={console:{warn(){},log(){}},window:{crypto:{randomUUID:()=>crypto.randomUUID()}},crypto:{randomUUID:()=>crypto.randomUUID()},session:{user:{id:'u1'}},
-  Date,Math,Set,Map,Object,String,logHistory:async()=>{},reportProblem(){},
+  Date,Math,Set,Map,Object,String,logHistory:async()=>{},reportProblem(){},curSiteId:()=>null,
   queueAdd:async it=>{QUEUE.set(it.localId,JSON.parse(JSON.stringify(it)));},queueRemove:async id=>{QUEUE.delete(id);},
   refreshOfflineQueueCache:async()=>[...QUEUE.values()].map(x=>JSON.parse(JSON.stringify(x))),savingOffline:()=>false,syncInProgress:false,
   document:{getElementById:()=>null},loadObservations:async()=>{},loadAttachments:async()=>{},renderLog(){},renderDashboard(){},cacheAppState(){},alert(){},
