@@ -1,6 +1,6 @@
-// Build 27 screen checks: drives the real index.html in Chromium against tests/fake_supabase.js.
+// Build 27+ screen checks: drives the real index.html in Chromium against tests/fake_supabase.js.
 //   npm install playwright   (once; or use a machine that has it)
-//   node tests/ui_tests.js build27/index.html
+//   node tests/ui_tests.js build28/index.html
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const file = path.resolve(process.argv[2] || 'build27/index.html'), dir = path.dirname(file);
@@ -50,7 +50,8 @@ const tab = (p, t)=>p.evaluate((x)=>document.querySelector('.tabs-mobile [data-t
   let p = await open(b);
   ok('opens with no page errors', p.errors.length === 0);
   ok('no outside library is loaded before the app shows', (await p.evaluate(()=>[...document.querySelectorAll('script[src]')].map(s=>s.src).filter(s=>!s.startsWith('http://app.test')).length)) === 0);
-  ok('build number is 27', (await p.textContent('#appBuild')).trim() === '27');
+  const wantBuild = (fs.readFileSync(file, 'utf8').match(/APP_BUILD = (\d+)/) || [])[1];
+  ok('build number is ' + wantBuild, (await p.textContent('#appBuild')).trim() === wantBuild);
   // ---- sites
   ok('shows only the site at the top', await p.evaluate(()=>state.observations.length === 1 && state.observations[0].site_id === 'site-a'));
   ok('site switch shows the site code', /WF-5057/.test(await p.textContent('#siteSwitch')));
