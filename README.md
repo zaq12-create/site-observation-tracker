@@ -1,10 +1,11 @@
 # Site Observation Tracker
 
-Build 28. A single-page app (Supabase backend) for site safety observations and incidents.
+Build 29. A single-page app (Supabase backend) for site safety observations and incidents.
 
 | Path | What it is |
 | --- | --- |
-| `build28/` | The app, current build. See `build28/CHANGES_build28.md` |
+| `build29/` | The app, current build (no database change). See `build29/CHANGES_build29.md` |
+| `build28/` | Previous build. See `build28/CHANGES_build28.md` |
 | `migration_build28.sql` | Build 28 database changes: headcount, message, priorities, opening figures and site activities per site. Run after the permit app's Build 11 `Permit-Module.sql` and `Shared-Locations.sql` |
 | `build27/` | Previous build |
 | `migration_build27.sql` | Build 27 database changes: sites and report numbers. Needs the permit system's `Permit-Setup.sql` first |
@@ -15,9 +16,9 @@ Build 28. A single-page app (Supabase backend) for site safety observations and 
 | `migration_build23.sql` | Build 23 database changes |
 | `migration_build23_private_photos.sql` | Makes photos private. Run last |
 | `migration_build25.sql`, then `migration_build25b.sql` | Build 25 database changes |
-| `tests/test.js`, `tests/test_sync.js`, `tests/test_report_table.js` | Code checks: `node tests/test.js build28/index.html`. The report test needs `npm install jspdf@2.5.1` and uses the photos in `tests/img_fixture/` |
-| `tests/ui_tests.js`, `tests/fake_supabase.js` | Screen checks in Chromium: `node tests/ui_tests.js build28/index.html` (needs `playwright`) |
-| `tests/ui_tests_b28.js` | Build 28 screen checks: `node tests/ui_tests_b28.js build28/index.html` |
+| `tests/test.js`, `tests/test_sync.js`, `tests/test_report_table.js` | Code checks: `node tests/test.js build29/index.html`. The report test needs `npm install jspdf@2.5.1` and uses the photos in `tests/img_fixture/` |
+| `tests/ui_tests.js`, `tests/fake_supabase.js` | Screen checks in Chromium: `node tests/ui_tests.js build29/index.html` (needs `playwright`) |
+| `tests/ui_tests_b28.js`, `tests/ui_tests_b29.js` | Build 28 and 29 screen checks: `node tests/ui_tests_b29.js build29/index.html` |
 | `tests/run_build27_sql.sh`, `tests/build27_sites.sql` | Build 27 database checks on real Postgres, with the permit repo beside this one |
 | `tests/run_build28_full.sh`, `tests/build28_*.sql` | Build 28 full rehearsal in the live order (needs the permit repo and the shared item 11 files) |
 
@@ -25,7 +26,7 @@ The SQL from builds 20 and 21 and earlier is also needed for a new database and 
 
 ## Status
 
-Build 27 is deployed. Build 28 is ready and ships with permit Build 11 on the same day. Database order: permit `Permit-Module.sql`, `Shared-Locations.sql`, then `migration_build28.sql`; then upload both apps. Its checks pass: 18 + 19 + 45 code, 30 + 46 screen, 30 database.
+Build 28 is live (with permit Build 11). Build 29 is ready: upload `build29/`, no database step. Its checks pass: 18 + 19 + 45 code, 30 + 46 + 32 screen.
 
 After `migration_build27.sql` runs on the live database, refresh the permit repo's tracker stand-in (`tests/tracker/`) so its "tracker unchanged" test knows the new site columns and rules.
 Build 25's two SQL files were run and reported ok.
