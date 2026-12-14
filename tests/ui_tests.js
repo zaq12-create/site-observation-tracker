@@ -1,6 +1,6 @@
-// Build 27 screen checks: drives the real index.html in Chromium against tests/fake_supabase.js.
+// Build 27+ screen checks: drives the real index.html in Chromium against tests/fake_supabase.js.
 //   npm install playwright   (once; or use a machine that has it)
-//   node tests/ui_tests.js build27/index.html
+//   node tests/ui_tests.js build28/index.html
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const file = path.resolve(process.argv[2] || 'build27/index.html'), dir = path.dirname(file);
@@ -50,7 +50,8 @@ const tab = (p, t)=>p.evaluate((x)=>document.querySelector('.tabs-mobile [data-t
   let p = await open(b);
   ok('opens with no page errors', p.errors.length === 0);
   ok('no outside library is loaded before the app shows', (await p.evaluate(()=>[...document.querySelectorAll('script[src]')].map(s=>s.src).filter(s=>!s.startsWith('http://app.test')).length)) === 0);
-  ok('build number is 27', (await p.textContent('#appBuild')).trim() === '27');
+  const wantBuild = (fs.readFileSync(file, 'utf8').match(/APP_BUILD = (\d+)/) || [])[1];
+  ok('build number is ' + wantBuild, (await p.textContent('#appBuild')).trim() === wantBuild);
   // ---- sites
   ok('shows only the site at the top', await p.evaluate(()=>state.observations.length === 1 && state.observations[0].site_id === 'site-a'));
   ok('site switch shows the site code', /WF-5057/.test(await p.textContent('#siteSwitch')));
@@ -69,7 +70,9 @@ const tab = (p, t)=>p.evaluate((x)=>document.querySelector('.tabs-mobile [data-t
   ok('the typed name is chosen', (await p.inputValue('#f-contractor')) === 'Blue Sky Cladding');
   await p.click('#typeSeg [data-type="Unsafe condition"]');
   await p.evaluate(()=>{ const c = [...document.querySelectorAll('#f-category-chips button, #f-category-chips .chip')].find(x=>/Housekeeping/.test(x.textContent)); c && c.click(); });
-  await p.selectOption('#f-class', 'C'); await p.fill('#f-desc', 'Loose boards on level 3');
+  if(await p.$('#classSeg')) await p.click('#classSeg [data-v="C"]'); else await p.selectOption('#f-class', 'C');
+  if(!(await p.inputValue('#f-tower'))) await p.selectOption('#f-tower', 'Tower A');   // build 29+: no location until picked
+  await p.fill('#f-desc', 'Loose boards on level 3');
   await p.click('#saveObsBtn'); await p.waitForTimeout(1500);
   const saved = await p.evaluate(()=>window.__fake().db.observations.find(o=>o.description === 'Loose boards on level 3'));
   ok('new observation is saved', !!saved);
@@ -95,7 +98,7 @@ const tab = (p, t)=>p.evaluate((x)=>document.querySelector('.tabs-mobile [data-t
   ok('menu is in Urdu', (await p.textContent('.tabs-mobile [data-tab="new"]')).includes('نیا'));
   await tab(p, 'log'); await p.waitForTimeout(300);
   ok('what people typed stays as typed', (await p.textContent('#tab-log')).includes('Guard rail missing 1'));
-  ok('statuses are translated', (await p.textContent('#tab-log')).includes('باقی'));
+  ok('statuses are translated', /باقی|کھلے/.test(await p.evaluate(()=>[...document.querySelectorAll('#tab-log .badge')].map(b=>b.textContent).join(' '))));
   await p.click('#tab-log .help-q'); await p.waitForTimeout(100);
   ok('"?" opens help in Urdu', /جو بھی آبزرویشن/.test(await p.textContent('#helpPop')));
   await p.click('[data-help-close]');

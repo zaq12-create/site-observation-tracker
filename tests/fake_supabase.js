@@ -37,18 +37,22 @@
   P.single = function(){ this.one = 2; return this; };
   P.maybeSingle = function(){ this.one = 1; return this; };
   P.insert = function(rows){ this.op = 'insert'; this.rows = Array.isArray(rows) ? rows : [rows]; return this; };
-  P.upsert = function(rows){ this.op = 'upsert'; this.rows = Array.isArray(rows) ? rows : [rows]; return this; };
+  P.upsert = function(rows, opt){ this.op = 'upsert'; this.rows = Array.isArray(rows) ? rows : [rows]; this.conflict = opt && opt.onConflict ? opt.onConflict.split(',') : null; return this; };
   P.update = function(v){ this.op = 'update'; this.val = v; return this; };
   P.delete = function(){ this.op = 'delete'; return this; };
   P.run = function(){
+    // Tables that only exist once a later database file has run: missing unless seeded.
+    if(!(this.t in S.db) && ['permit_member_towers'].includes(this.t)) return { data: null, error: { message: 'relation "public.' + this.t + '" does not exist', code: '42P01' } };
     const all = S.db[this.t] = S.db[this.t] || [];
     const match = (r)=>this.f.every(fn=>fn(r));
     let out;
     if(this.op === 'insert' || this.op === 'upsert'){
       out = this.rows.map(r=>{
         const row = Object.assign({ id: uid(), created_at: new Date().toISOString() }, clone(r));
-        const key = this.t === 'settings' ? 'key' : 'id';
-        const i = all.findIndex(x=>x[key] === row[key]);
+        const keys = this.conflict || [this.t === 'settings' ? 'key' : 'id'];
+        if(this.conflict) delete row.id;
+        const i = all.findIndex(x=>keys.every(k=>String(x[k]) === String(row[k])));
+        if(i >= 0 && this.conflict) row.id = all[i].id;
         if(i >= 0) all[i] = Object.assign(all[i], row); else all.push(row);
         return row;
       });
@@ -72,6 +76,15 @@
   const client = {
     from: (t)=>new Query(t),
     rpc: (name, args)=>{
+      (S.calls = S.calls || []).push({ name, args: clone(args || {}) }); save();
+      if(name === 'site_locations'){ const r = (S.db.permit_settings || []).find(x=>x.site_id === args.p_site && x.key === 'towers'); return ok(r ? clone(r.value) : []); }
+      if(name === 'site_locations_set'){ const l = S.db.permit_settings = S.db.permit_settings || []; const r = l.find(x=>x.site_id === args.p_site && x.key === 'towers');
+        if(r) r.value = clone(args.p_names); else l.push({ site_id: args.p_site, key: 'towers', value: clone(args.p_names) }); save(); return ok(null); }
+      if(name === 'permit_person_towers_set'){ const l = S.db.permit_member_towers = S.db.permit_member_towers || []; let r = l.find(x=>x.site_id === args.p_site && x.user_id === args.p_user);
+        if(!r){ r = { site_id: args.p_site, user_id: args.p_user, towers: [], all_locations: false }; l.push(r); }
+        r.towers = clone(args.p_towers || []); if(args.p_all != null) r.all_locations = !!args.p_all; save(); return ok(null); }
+      if(name === 'save_headcount'){ const l = S.db.daily_headcount = S.db.daily_headcount || [];
+        l.push({ site_id: args.p_site || null, day: args.p_day, contractor: '', headcount: args.p_total, entered_by_name: S.user.full_name, entered_at: new Date().toISOString() }); save(); return ok(null); }
       if(name === 'admin_site_create'){ const id = uid(); (S.db.sites = S.db.sites || []).push({ id, code: args.p_code, name: args.p_name, active: true }); save(); return ok(id); }
       return ok(Object.prototype.hasOwnProperty.call(S.rpc, name) ? (name === 'next_report_number' ? S.rpc[name]++ : S.rpc[name]) : null);
     },
