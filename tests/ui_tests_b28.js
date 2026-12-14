@@ -134,6 +134,27 @@ const shown = (p)=>p.evaluate(()=>filteredObservations().map(o=>o.ref).sort().jo
   await p.waitForTimeout(400);
   ok('"All locations" sets the tick and keeps the list', await p.evaluate(()=>{ const r = window.__fake().db.permit_member_towers.find(x=>x.user_id === '00000000-0000-4000-8000-000000000003'); return r.all_locations === true && r.towers.join() === 'Tower A,Tower C'; }));
   ok('the person line says "all locations"', /all locations/.test(await p.textContent('#tab-settings')));
+  // ---- the 🌐 and 📍 boxes drop down under their button
+  await tab(p, 'home'); await p.waitForTimeout(200);
+  const under = (sel, box)=>p.evaluate(([s, b])=>{ const r = document.querySelector(s).getBoundingClientRect(), x = document.getElementById(b);
+    if(!x || x.hidden) return false; const q = x.getBoundingClientRect(); return q.top >= r.bottom && q.top - r.bottom < 20 && q.right <= window.innerWidth && q.left >= 0; }, [sel, box]);
+  const isOpen = (id)=>p.evaluate((x)=>{ const s = document.getElementById(x); return !!s && !s.hidden; }, id);
+  await p.click('header.top [data-phone-sheet]');
+  ok('🌐 box opens right under its button', await under('header.top [data-phone-sheet]', 'phoneSheet'));
+  await p.click('header.top [data-phone-sheet]');
+  ok('tapping 🌐 again closes it', !(await isOpen('phoneSheet')));
+  await p.click('header.top [data-phone-sheet]'); await p.click('#phoneSheet [data-lang-pick="hi"]'); await p.waitForTimeout(300);
+  ok('picking a language closes it', !(await isOpen('phoneSheet')) && await p.evaluate(()=>document.documentElement.lang === 'hi'));
+  await p.click('header.top [data-phone-sheet]'); await p.click('#phoneSheet [data-lang-pick="en"]'); await p.waitForTimeout(300);
+  await p.click('#siteSwitch');
+  ok('📍 box opens right under its button', await under('#siteSwitch', 'siteSheet'));
+  await p.mouse.click(200, 700); await p.waitForTimeout(100);
+  ok('tapping anywhere else closes it', !(await isOpen('siteSheet')));
+  await p.click('#siteSwitch'); await p.click('header.top [data-phone-sheet]');
+  ok('opening one box closes the other', !(await isOpen('siteSheet')) && await isOpen('phoneSheet'));
+  await p.click('#phoneSheet [data-sun-toggle]'); await p.waitForTimeout(300);
+  ok('sunlight mode from the box closes it', !(await isOpen('phoneSheet')) && await p.evaluate(()=>document.documentElement.classList.contains('sun')));
+  if(process.env.SHOTS){ await p.click('#siteSwitch'); await p.screenshot({ path: process.env.SHOTS + '/site.png' }); await p.mouse.click(200, 700); }
   ok('no page errors', p.errors.length === 0);
   await p.context().close();
 

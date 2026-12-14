@@ -25,7 +25,7 @@ The SQL from builds 20 and 21 and earlier is also needed for a new database and 
 
 ## Status
 
-Build 27 is deployed. Build 28 is ready and ships with permit Build 11 on the same day. Database order: permit `Permit-Module.sql`, `Shared-Locations.sql`, then `migration_build28.sql`; then upload both apps. Its checks pass: 18 + 19 + 45 code, 30 + 39 screen, 30 database.
+Build 27 is deployed. Build 28 is ready and ships with permit Build 11 on the same day. Database order: permit `Permit-Module.sql`, `Shared-Locations.sql`, then `migration_build28.sql`; then upload both apps. Its checks pass: 18 + 19 + 45 code, 30 + 46 screen, 30 database.
 
 After `migration_build27.sql` runs on the live database, refresh the permit repo's tracker stand-in (`tests/tracker/`) so its "tracker unchanged" test knows the new site columns and rules.
 Build 25's two SQL files were run and reported ok.

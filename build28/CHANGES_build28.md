@@ -24,9 +24,13 @@ Ships on the same day as permit Build 11. Database order: permit `Permit-Module.
 - The database rules are switched by `Shared-Locations.sql`. `migration_build28.sql` switches the opening-figure rules to the same list.
 - Not changed: the contacts list (people you can assign to) keeps its own locations, because contacts are not always app users.
 
+## The 🌐 and 📍 boxes drop down under their button
+- As in the permit app (Abdul, 14 Dec): the language/sunlight box and the site box open right under the button you tapped instead of at the bottom of the phone.
+- They close when you tap the button again, pick something (a language, sunlight mode or a site), or tap anywhere else. Opening one closes the other.
+
 ## Without the new database files
 The app works as build 27 until the files are run.
 
 ## Checks
-- Code: 18 + 19 + 45. Screens: 30 (build 27 checks) + 39 (new: `tests/ui_tests_b28.js`).
+- Code: 18 + 19 + 45. Screens: 30 (build 27 checks) + 46 (new: `tests/ui_tests_b28.js`).
 - Database, full rehearsal in the live order (`tests/run_build28_full.sh`): 30 of 30, and every self-check row ok on both runs.

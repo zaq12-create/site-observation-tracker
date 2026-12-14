@@ -753,6 +753,7 @@ footer.note{max-width:1180px;margin:10px auto 0;padding:0 20px;font-size:11px;co
 .help-pop{position:fixed;z-index:400;left:12px;right:12px;bottom:calc(var(--badge-clear) + 12px);max-width:520px;margin:0 auto;background:#fff;color:#1c1b1a;border:2px solid var(--red);border-radius:12px;padding:16px;box-shadow:0 6px 30px rgba(0,0,0,.25);font-size:17px;line-height:1.5;}
 .help-pop p{margin:0 0 12px;}
 .help-pop h3{margin:0 0 6px;font-size:18px;}
+.help-pop.top-pop{bottom:auto;right:auto;margin:0;width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 90px);overflow:auto;}
 .phone-sheet .ps-label{font-size:13px;color:var(--muted);margin-top:6px;}
 .phone-sheet .sun-row{margin:10px 0 12px;}
 .phone-sheet .sun-row.on,#b27PhonePanel [data-sun-toggle].on{background:#000;color:#fff;border-color:#000;}
@@ -12574,7 +12575,23 @@ function phoneSheet(){
   s.innerHTML = '<h3>' + esc(t('On this phone')) + '</h3><div class="ps-label">' + esc(t('Language')) + '</div>' + langPickerHtml() +
     '<button type="button" class="btn btn-ghost btn-block sun-row" data-sun-toggle>☀ ' + esc(t('Sunlight mode')) + '</button>' +
     '<div class="btn-row" style="justify-content:flex-end;"><button type="button" class="btn btn-primary btn-sm" data-sheet-close>' + esc(t('Close')) + '</button></div>';
-  s.hidden = false; applySun(); applyLanguage();
+  dropUnder(s, document.querySelector('header.top [data-phone-sheet]')); applySun(); applyLanguage();
+}
+// Build 28: the 🌐 and 📍 boxes drop down right under their button (as in the
+// permit app), right-aligned to it and kept on screen. They close on a second
+// tap of the button, on a pick, or on a tap anywhere else.
+function dropUnder(s, btn){
+  if(!btn){ s.classList.remove('top-pop'); s.style.top = s.style.left = ''; s.hidden = false; return; }
+  s.classList.add('top-pop'); s.style.visibility = 'hidden'; s.hidden = false;
+  const r = btn.getBoundingClientRect(), w = Math.min(s.offsetWidth || 320, window.innerWidth - 16);
+  s.style.top = Math.round(r.bottom + 8) + 'px';
+  s.style.left = Math.round(Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))) + 'px';
+  s.style.visibility = ''; btn.setAttribute('aria-expanded', 'true');
+}
+function topSheetOpen(id){ const s = document.getElementById(id); return !!s && !s.hidden; }
+function closeTopSheets(){
+  ['phoneSheet', 'siteSheet'].forEach(id=>{ const s = document.getElementById(id); if(s) s.hidden = true; });
+  document.querySelectorAll('header.top [data-phone-sheet], #siteSwitch').forEach(b=>b.setAttribute('aria-expanded', 'false'));
 }
 
 /* ---------- where the controls go ---------- */
@@ -12659,10 +12676,10 @@ function wireBuild27(){
   if(b27Wired) return; b27Wired = true;
   applySun(); placeB27(); applyLanguage(); wireTypeNew();
   document.addEventListener('click', async (e)=>{
-    const lp = e.target.closest('[data-lang-pick]'); if(lp){ setLanguage(lp.dataset.langPick); placeB27(); if(document.getElementById('phoneSheet') && !document.getElementById('phoneSheet').hidden) phoneSheet(); return; }
-    if(e.target.closest('[data-sun-toggle]')){ toggleSun(); return; }
-    if(e.target.closest('[data-phone-sheet]')){ phoneSheet(); return; }
-    if(e.target.closest('[data-sheet-close]')){ document.getElementById('phoneSheet').hidden = true; return; }
+    const lp = e.target.closest('[data-lang-pick]'); if(lp){ setLanguage(lp.dataset.langPick); placeB27(); if(lp.closest('#phoneSheet')){ phoneSheet(); setTimeout(closeTopSheets, 150); } return; }
+    if(e.target.closest('[data-sun-toggle]')){ toggleSun(); if(e.target.closest('#phoneSheet')) setTimeout(closeTopSheets, 150); else closeTopSheets(); return; }
+    if(e.target.closest('[data-phone-sheet]')){ if(topSheetOpen('phoneSheet')) closeTopSheets(); else { closeTopSheets(); phoneSheet(); } return; }
+    if(e.target.closest('[data-sheet-close]')){ closeTopSheets(); return; }
     if(e.target.closest('[data-read-aloud]')){ readObservation(); return; }
     const h = e.target.closest('[data-help]'); if(h && h.dataset.help){ e.preventDefault(); e.stopPropagation(); showHelp(h.dataset.help); return; }
     if(e.target.closest('[data-help-close]')){ hideHelp(); return; }
@@ -12670,7 +12687,10 @@ function wireBuild27(){
     const add = e.target.closest('[data-add-typed]');
     if(add){ const n = add.dataset.addTyped; if(!state.contractors.includes(n)){ state.contractors.push(n); await saveSetting('contractors', state.contractors); refreshFormSelects(); renderSettings(); } return; }
   }, true);
-  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape'){ hideHelp(); const s = document.getElementById('phoneSheet'); if(s) s.hidden = true; } });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape'){ hideHelp(); closeTopSheets(); } });
+  // A tap anywhere else closes the 🌐 and 📍 boxes.
+  document.addEventListener('click', (e)=>{ if(!e.target.closest('#phoneSheet, #siteSheet, [data-phone-sheet], #siteSwitch')) closeTopSheets(); });
+  window.addEventListener('resize', closeTopSheets);
   new MutationObserver(()=>{ if(!placeB27.q){ placeB27.q = true; requestAnimationFrame(()=>{ placeB27.q = false; placeB27(); }); } }).observe(document.body, { childList:true, subtree:true });
   if(window.speechSynthesis) speechSynthesis.getVoices();
 }
@@ -12770,10 +12790,10 @@ function siteSheet(){
   s.innerHTML = '<h3>Site</h3><p class="hint">You see one site at a time. New observations and incidents go on the site shown at the top.</p>' +
     (state.sites || []).map(x=>'<button type="button" class="btn btn-ghost btn-block site-pick' + (x.id === state.siteId ? ' on' : '') + '" data-site-pick="' + esc(x.id) + '">' + esc(siteLabel(x)) + '</button>').join('') +
     '<div class="btn-row" style="justify-content:flex-end;margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" data-site-close>Close</button></div>';
-  s.hidden = false;
+  dropUnder(s, document.getElementById('siteSwitch'));
 }
 function switchSite(id){
-  if(id === state.siteId){ document.getElementById('siteSheet').hidden = true; return; }
+  if(id === state.siteId){ closeTopSheets(); return; }
   if(!navigator.onLine){ alert('Changing site needs signal. Try again when you are back online.'); return; }
   try{ localStorage.setItem(SITE_KEY, id); localStorage.removeItem('sot_cache_v1'); }catch(e){}
   location.reload();
@@ -12823,9 +12843,9 @@ async function addSite(){
   await loadSites(); renderSettings(); placeSiteSwitch();
 }
 document.addEventListener('click', (e)=>{
-  if(e.target.closest('#siteSwitch')){ siteSheet(); return; }
+  if(e.target.closest('#siteSwitch')){ if(topSheetOpen('siteSheet')) closeTopSheets(); else { closeTopSheets(); siteSheet(); } return; }
   const sp = e.target.closest('[data-site-pick]'); if(sp){ switchSite(sp.dataset.sitePick); return; }
-  if(e.target.closest('[data-site-close]')){ document.getElementById('siteSheet').hidden = true; return; }
+  if(e.target.closest('[data-site-close]')){ closeTopSheets(); return; }
   if(e.target.closest('#newSiteBtn')){ addSite(); return; }
 }, true);
 </script>
