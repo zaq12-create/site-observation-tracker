@@ -12,9 +12,10 @@ Database file: `migration_build30.sql` (run it before uploading this build; this
 - Behind the scenes each employee ID account has a made-up address, `<id>@staff.invalid`, that can never receive mail. It is never shown in the app.
 
 ## Roles
-- One list of roles for both apps: Admin, HSE Manager, HSE Officer, HSE Engineer, HSE Inspector, Project Manager, Manager, Engineer, Supervisor, Executive Manager.
-- An admin can add a role (for example Foreman) and remove a role nobody has.
-- Nobody's role changes. The old "standard" role still works for anyone who has it, and is not offered to new people.
+- One list of roles for both apps: Admin, HSE Manager, HSE Officer, HSE Engineer, HSE Inspector, Project Manager, Manager, Engineer, Foreman, Executive Manager.
+- Supervisor is renamed **Foreman** (Abdul, 18 Dec). Everyone who was a Supervisor becomes a Foreman with the same rights, and open invites move too.
+- An admin can add a role (for example Rigger) and remove a role nobody has.
+- Apart from Supervisor becoming Foreman, nobody's role changes. The old "standard" role still works for anyone who has it, and is not offered to new people.
 
 ## Permissions grid
 - Settings, **Roles and permissions**: one row per thing a person can see or do, one column per role, a tick box in each square. Admins always have everything.

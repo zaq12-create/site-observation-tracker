@@ -4,9 +4,10 @@
 -- Safe to run more than once. Run after migration_build28.sql and the permit
 -- system's Build 14 scripts.
 --
---   A. One shared list of job roles. The old roles stay (nobody changes role),
---      and Project Manager, HSE Manager, HSE Inspector and HSE Engineer are added.
---      An admin can add more roles in Settings.
+--   A. One shared list of job roles. Supervisor is renamed Foreman (everyone who
+--      was a Supervisor becomes a Foreman, with the same rights). The other roles
+--      stay, and Project Manager, HSE Manager, HSE Inspector and HSE Engineer are
+--      added. An admin can add more roles in Settings.
 --   B. A permissions grid: what each role can see and do. Admins always have
 --      everything. The starting ticks give every existing role exactly what it
 --      has today, so nothing changes for anyone the moment this runs.
@@ -37,8 +38,12 @@ create table if not exists public.job_roles (
 );
 insert into public.job_roles (name, sort) values
   ('admin', 0), ('HSE Manager', 10), ('HSE Officer', 20), ('HSE Engineer', 30), ('HSE Inspector', 40),
-  ('Project Manager', 50), ('Manager', 60), ('Engineer', 70), ('Supervisor', 80),
+  ('Project Manager', 50), ('Manager', 60), ('Engineer', 70),
   ('Executive Manager', 90), ('standard', 95)
+on conflict (name) do nothing;
+-- Supervisor goes in only until it is renamed Foreman below (first run only)
+insert into public.job_roles (name, sort)
+select 'Supervisor', 80 where not exists (select 1 from public.job_roles where name = 'Foreman')
 on conflict (name) do nothing;
 -- any role already in use but not in the list (there should be none) is kept
 insert into public.job_roles (name, sort)
@@ -51,6 +56,12 @@ do $$ begin
     alter table public.profiles add constraint profiles_role_fkey foreign key (role) references public.job_roles(name) on update cascade;
   end if;
 end $$;
+
+-- Abdul, 18 Dec 2026: "The supervisor make it foreman." Renaming the role moves everyone with it.
+update public.job_roles set name = 'Foreman', sort = 80
+ where name = 'Supervisor' and not exists (select 1 from public.job_roles where name = 'Foreman');
+insert into public.job_roles (name, sort) values ('Foreman', 80) on conflict (name) do nothing;
+update public.invites set role = 'Foreman' where role = 'Supervisor';
 
 -- B. PERMISSIONS ----------------------------------------------------------
 create table if not exists public.permissions (
@@ -98,7 +109,7 @@ do $$ begin
       ('standard', 'obs.close'), ('standard', 'log.full'), ('standard', 'dash.view'), ('standard', 'dash.export'), ('standard', 'home.figures'),
       ('standard', 'inc.see_all'), ('standard', 'inc.investigate'),
       ('Engineer', 'obs.close'),
-      ('Supervisor', 'obs.close'),
+      ('Foreman', 'obs.close'),
       ('Manager', 'obs.close'), ('Manager', 'dash.view'), ('Manager', 'home.figures'),
       ('Manager', 'inc.see_my_locations'),
       ('Executive Manager', 'obs.see_all'), ('Executive Manager', 'log.full'), ('Executive Manager', 'dash.view'), ('Executive Manager', 'dash.export'),
@@ -505,8 +516,11 @@ commit;
 select case when count(*) = 0 then 'ok' else 'MISSING' end || ' | every person''s role is in the job roles list' as result
   from public.profiles p where not exists (select 1 from public.job_roles r where r.name = p.role)
 union all
-select case when count(*) = 4 then 'ok' else 'MISSING' end || ' | the new roles are there'
-  from public.job_roles where name in ('Project Manager', 'HSE Manager', 'HSE Inspector', 'HSE Engineer')
+select case when count(*) = 5 then 'ok' else 'MISSING' end || ' | the new roles are there (Supervisor is now Foreman)'
+  from public.job_roles where name in ('Project Manager', 'HSE Manager', 'HSE Inspector', 'HSE Engineer', 'Foreman')
+union all
+select case when count(*) = 0 then 'ok' else 'MISSING' end || ' | nobody is left as Supervisor'
+  from public.profiles where role = 'Supervisor'
 union all
 select case when count(*) >= 17 then 'ok' else 'MISSING' end || ' | the permissions list is there' from public.permissions
 union all

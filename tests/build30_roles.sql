@@ -28,13 +28,15 @@ insert into public.observations (id, ref, date, tower, type, description, create
   ('00000000-0000-0000-0000-00000000bb01', 'R-1', current_date, 'Tower A', 'Unsafe condition', 'closed one for reopening', '00000000-0000-0000-0000-000000000b01', '[]', private.main_site(), current_date);
 
 -- ---------- the role list ----------
-insert into r30 select 'every new role is in the list', (select count(*) from public.job_roles where name in ('Supervisor', 'Engineer', 'Manager', 'Project Manager', 'HSE Manager', 'HSE Officer', 'HSE Inspector', 'HSE Engineer', 'admin')) = 9;
+insert into r30 select 'every new role is in the list', (select count(*) from public.job_roles where name in ('Supervisor', 'Engineer', 'Manager', 'Project Manager', 'HSE Manager', 'HSE Officer', 'HSE Inspector', 'HSE Engineer', 'admin')) = 8
+  and exists (select 1 from public.job_roles where name = 'Foreman') and not exists (select 1 from public.job_roles where name = 'Supervisor');
 insert into r30 select 'a role that is not in the list can not be given', pg_temp.fails($$update public.profiles set role = 'Wizard' where id = '00000000-0000-0000-0000-000000000b04'$$);
 
 -- ---------- employee ID sign-ins ----------
 select pg_temp.as_user('00000000-0000-0000-0000-000000000b01'); set role authenticated;
 insert into pw30 select 'given', public.admin_create_user('EMP-1001', 'Ali Hassan', 'HSE Inspector', 'Start-1234', array['00000000-0000-0000-0000-00000000b0b0']::uuid[]);
-insert into pw30 select 'made', public.admin_create_user('emp-1002', 'Sara Khan', 'Supervisor', null, null);
+insert into pw30 select 'made', public.admin_create_user('emp-1002', 'Sara Khan', 'Foreman', null, null);
+insert into r30 select 'nobody is left as Supervisor', not exists (select 1 from public.profiles where role = 'Supervisor');
 insert into r30 select 'admin creates a sign-in with the password they typed', (select v from pw30 where k = 'given') = 'Start-1234';
 insert into r30 select 'an empty password gets a made-up one', (select v from pw30 where k = 'made') ~ '^[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}$';
 insert into r30 select 'the same employee ID can not be used twice (any capitals)', pg_temp.fails($$select public.admin_create_user('Emp-1001', 'Someone Else', 'Engineer', null, null)$$);
@@ -130,13 +132,13 @@ reset role;
 
 -- ---------- roles: add, guard ----------
 select pg_temp.as_user('00000000-0000-0000-0000-000000000b01'); set role authenticated;
-insert into public.job_roles (name, sort) values ('Foreman', 85);
-insert into public.role_permissions values ('Foreman', 'obs.close');
-insert into r30 select 'admin can add a role and tick its boxes', exists (select 1 from public.role_permissions where role = 'Foreman');
+insert into public.job_roles (name, sort) values ('Rigger', 85);
+insert into public.role_permissions values ('Rigger', 'obs.close');
+insert into r30 select 'admin can add a role and tick its boxes', exists (select 1 from public.role_permissions where role = 'Rigger');
 insert into r30 select 'a role someone has can not be removed', pg_temp.fails($$delete from public.job_roles where name = 'Engineer'$$);
 insert into r30 select 'the admin role can not be removed', pg_temp.fails($$delete from public.job_roles where name = 'admin'$$);
-delete from public.job_roles where name = 'Foreman';
-insert into r30 select 'an unused role can be removed (with its ticks)', not exists (select 1 from public.role_permissions where role = 'Foreman');
+delete from public.job_roles where name = 'Rigger';
+insert into r30 select 'an unused role can be removed (with its ticks)', not exists (select 1 from public.role_permissions where role = 'Rigger');
 reset role;
 
 -- ---------- permit roles follow the grid ----------

@@ -10,7 +10,7 @@ const PERMS = [['obs.see_all', 'tracker', 'Observations: see every location at t
   ['log.full', 'tracker', 'Log and Home: list everything they can see'], ['dash.view', 'tracker', 'Dashboard and meeting report'],
   ['dash.export', 'tracker', 'Dashboard PDF and Excel export'], ['inc.investigate', 'tracker', 'Incidents: investigate'],
   ['permit.request', 'permits', 'Permits: raise permits, and issue or approve them'], ['permit.verify', 'permits', 'Permits: HSE verification']];
-const ROLES = ['admin', 'HSE Manager', 'HSE Officer', 'HSE Engineer', 'HSE Inspector', 'Project Manager', 'Manager', 'Engineer', 'Supervisor', 'Executive Manager', 'standard'];
+const ROLES = ['admin', 'HSE Manager', 'HSE Officer', 'HSE Engineer', 'HSE Inspector', 'Project Manager', 'Manager', 'Engineer', 'Foreman', 'Executive Manager', 'standard'];
 function seed(me, withGrid){
   const db = { sites: [{ id: 'site-a', code: 'WF-5057', name: 'Main site', active: true }, { id: 'site-b', code: 'WF-6001', name: 'Second site', active: true }],
     memberships: [], permit_settings: [{ site_id: 'site-a', key: 'towers', value: ['Tower A', 'Tower B'] }],
@@ -98,7 +98,7 @@ const dashShown = (p)=>p.evaluate(()=>{ const b = document.querySelector('.tabs-
   await p.evaluate(()=>{ document.getElementById('rolesGroup').open = true; document.querySelectorAll('#adminSettingsPanels details').forEach(d=>d.open = true); });
   ok('the roles grid shows', await p.isVisible('#rolesGrid table'));
   const heads = await p.$$eval('#rolesGrid thead th', t=>t.map(x=>x.childNodes[0].textContent));
-  ok('every role has a column (the old "standard" only if someone has it)', ['Admin', 'HSE Manager', 'HSE Inspector', 'HSE Engineer', 'Project Manager', 'Supervisor'].every(r=>heads.includes(r)) && !heads.includes('Standard (old)'));
+  ok('every role has a column (the old "standard" only if someone has it)', ['Admin', 'HSE Manager', 'HSE Inspector', 'HSE Engineer', 'Project Manager', 'Foreman'].every(r=>heads.includes(r)) && !heads.includes('Standard (old)'));
   ok('both apps have their rows', (await p.textContent('#rolesGrid')).includes('Observation Tracker') && (await p.textContent('#rolesGrid')).includes('Permit System'));
   ok('the Admin column is all ticked and locked', await p.$$eval('#rolesGrid tbody tr:not(.perm-app) td:nth-child(2) input', c=>c.length > 0 && c.every(x=>x.checked && x.disabled)));
   const box = 'input[aria-label="Engineer: Dashboard and meeting report"]';
@@ -108,11 +108,11 @@ const dashShown = (p)=>p.evaluate(()=>{ const b = document.querySelector('.tabs-
   ok('ticking says what changed', /Engineer can now do "Dashboard and meeting report"/.test(await p.textContent('#rolesGridHint')));
   await p.uncheck('input[aria-label="Manager: Dashboard and meeting report"]'); await p.waitForTimeout(300);
   ok('unticking removes it', !(await fakeDb(p)).db.role_permissions.some(r=>r.role === 'Manager' && r.permission === 'dash.view'));
-  await p.fill('#newRoleName', 'Foreman'); await p.click('#addRoleBtn'); await p.waitForTimeout(400);
-  ok('admin adds a role', (await fakeDb(p)).db.job_roles.some(r=>r.name === 'Foreman') && (await p.$$eval('#rolesGrid thead th', t=>t.map(x=>x.childNodes[0].textContent))).includes('Foreman'));
+  await p.fill('#newRoleName', 'Rigger'); await p.click('#addRoleBtn'); await p.waitForTimeout(400);
+  ok('admin adds a role', (await fakeDb(p)).db.job_roles.some(r=>r.name === 'Rigger') && (await p.$$eval('#rolesGrid thead th', t=>t.map(x=>x.childNodes[0].textContent))).includes('Rigger'));
   ok('a role someone has can not be removed from the grid', await p.isDisabled('#rolesGrid button[aria-label="Remove the role Engineer"]'));
-  await p.click('#rolesGrid button[aria-label="Remove the role Foreman"]'); await p.waitForTimeout(400);
-  ok('an unused role can be removed', !(await fakeDb(p)).db.job_roles.some(r=>r.name === 'Foreman'));
+  await p.click('#rolesGrid button[aria-label="Remove the role Rigger"]'); await p.waitForTimeout(400);
+  ok('an unused role can be removed', !(await fakeDb(p)).db.job_roles.some(r=>r.name === 'Rigger'));
   ok('role picker offers the new roles', (await p.$$eval('#userList select option', o=>o.map(x=>x.value))).includes('HSE Inspector'));
   ok('the old "standard" role is not offered to new people', !(await p.$$eval('#empRole option', o=>o.map(x=>x.value))).includes('standard'));
   ok('invites offer the new roles too', (await p.$$eval('#newInviteRole option', o=>o.map(x=>x.value))).includes('Project Manager'));

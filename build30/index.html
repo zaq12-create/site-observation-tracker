@@ -1653,7 +1653,7 @@ html.sun .reg-tile{border-width:2px;border-color:#000;}
               <p class="hint">Tick what each role can see and do. Admins can always do everything. A change applies straight away in the database, and on each phone the next time the app opens. Permit boxes give that permit role at the sites each person works on; permit roles you gave one person by hand in the permit app stay as they are.</p>
               <div id="rolesGrid" class="perm-wrap"></div>
               <div class="contact-add-row" style="margin-top:12px;">
-                <input type="text" id="newRoleName" maxlength="40" placeholder="New role, for example Foreman" aria-label="New role name">
+                <input type="text" id="newRoleName" maxlength="40" placeholder="New role, for example Rigger" aria-label="New role name">
                 <button type="button" class="btn btn-ghost btn-sm" id="addRoleBtn">Add role</button>
               </div>
               <p class="hint" id="rolesGridHint" role="status"></p>
@@ -2613,7 +2613,7 @@ function profileEmailText(){
 const OLD_ROLE_PERMS = {
   'HSE Officer': ['obs.see_all', 'obs.edit_any', 'obs.close', 'obs.reassign', 'obs.reopen', 'log.full', 'dash.view', 'dash.export', 'home.figures', 'inc.see_all', 'inc.investigate'],
   standard: ['obs.close', 'log.full', 'dash.view', 'dash.export', 'home.figures', 'inc.see_all', 'inc.investigate'],
-  Engineer: ['obs.close'], Supervisor: ['obs.close'],
+  Engineer: ['obs.close'], Supervisor: ['obs.close'], Foreman: ['obs.close'],
   Manager: ['obs.close', 'dash.view', 'home.figures', 'inc.see_my_locations'],
   'Executive Manager': ['obs.see_all', 'log.full', 'dash.view', 'dash.export', 'home.figures', 'inc.see_all']
 };
@@ -3046,7 +3046,7 @@ function renderRolesAdmin(){
   if(inv){ const keep = inv.value; inv.innerHTML = roleOptionsHtml(); if(keep && roleNames().includes(keep)) inv.value = keep; }
   if(!on) return;
   const er = document.getElementById('empRole'), keep = er.value;
-  er.innerHTML = roleOptionsHtml(); er.value = keep && roleNames().includes(keep) ? keep : (roleNames().includes('Supervisor') ? 'Supervisor' : roleNames()[0]);
+  er.innerHTML = roleOptionsHtml(); er.value = keep && roleNames().includes(keep) ? keep : (roleNames().includes('Foreman') ? 'Foreman' : roleNames()[0]);
   renderEmpSites();
   renderRolesGrid();
 }
@@ -3444,6 +3444,7 @@ function roleSummaryText(role){
     standard: 'Sees the whole site. Raises, edits and closes out anything open, reopens and reassigns. No deleting, no Settings.',
     Engineer: "Sees their linked location(s) plus what they raised or were assigned. Closes out what they raised or were assigned. No Dashboard.",
     Supervisor: "Sees their linked location(s) plus what they raised or were assigned. Closes out what they raised or were assigned. No Dashboard.",
+    Foreman: "Sees their linked location(s) plus what they raised or were assigned. Closes out what they raised or were assigned. No Dashboard.",
     Manager: "Sees their linked location(s) plus what they raised or were assigned. Closes out what they raised or were assigned. Dashboard and meeting report for their locations.",
     'Executive Manager': "Sees the whole site, Dashboard and reports. Can raise (must assign someone) and fix his own while open, but closes out nothing. Not in \"Assigned to\"."
   };
@@ -9773,7 +9774,7 @@ async function renderSettings(){
       const roleName = u.role === 'admin' ? 'Admin' : (u.role || '—');
       const ulNow = userLocsAt(u);
       line.textContent = roleName + ' · ' + (isSuspended ? 'Suspended' : 'Active')
-        + (['Manager','Engineer','Supervisor'].includes(u.role) ? ' · ' + (ulNow.all ? 'all locations' : ulNow.towers.length ? ulNow.towers.join(', ') : 'no location') : '');
+        + (roleUsesLocations(u.role) ? ' · ' + (ulNow.all ? 'all locations' : ulNow.towers.length ? ulNow.towers.join(', ') : 'no location') : '');
       if(isSuspended) line.classList.add('user-line-off');
       label.appendChild(line);
       const chev = document.createElement('span'); chev.className = 'user-chev'; chev.setAttribute('aria-hidden','true'); chev.textContent = '▾';
