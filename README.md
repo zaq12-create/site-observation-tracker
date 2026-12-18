@@ -1,10 +1,12 @@
 # Site Observation Tracker
 
-Build 29. A single-page app (Supabase backend) for site safety observations and incidents.
+Build 30. A single-page app (Supabase backend) for site safety observations and incidents.
 
 | Path | What it is |
 | --- | --- |
-| `build29/` | The app, current build (no database change). See `build29/CHANGES_build29.md` |
+| `build30/` | The app, current build: employee ID sign-ins, job roles and the permissions grid. See `build30/CHANGES_build30.md` |
+| `migration_build30.sql` | Build 30 database changes (shared with the permit app): job roles, permissions grid, employee ID sign-ins. Run after `migration_build28.sql` and the permit app's Build 14 files |
+| `build29/` | Previous build (no database change). See `build29/CHANGES_build29.md` |
 | `build28/` | Previous build. See `build28/CHANGES_build28.md` |
 | `migration_build28.sql` | Build 28 database changes: headcount, message, priorities, opening figures and site activities per site. Run after the permit app's Build 11 `Permit-Module.sql` and `Shared-Locations.sql` |
 | `build27/` | Previous build |
@@ -18,13 +20,16 @@ Build 29. A single-page app (Supabase backend) for site safety observations and 
 | `migration_build25.sql`, then `migration_build25b.sql` | Build 25 database changes |
 | `tests/test.js`, `tests/test_sync.js`, `tests/test_report_table.js` | Code checks: `node tests/test.js build29/index.html`. The report test needs `npm install jspdf@2.5.1` and uses the photos in `tests/img_fixture/` |
 | `tests/ui_tests.js`, `tests/fake_supabase.js` | Screen checks in Chromium: `node tests/ui_tests.js build29/index.html` (needs `playwright`) |
-| `tests/ui_tests_b28.js`, `tests/ui_tests_b29.js` | Build 28 and 29 screen checks: `node tests/ui_tests_b29.js build29/index.html` |
+| `tests/ui_tests_b28.js`, `tests/ui_tests_b29.js`, `tests/ui_tests_b30.js` | Build 28, 29 and 30 screen checks: `node tests/ui_tests_b30.js build30/index.html` |
 | `tests/run_build27_sql.sh`, `tests/build27_sites.sql` | Build 27 database checks on real Postgres, with the permit repo beside this one |
 | `tests/run_build28_full.sh`, `tests/build28_*.sql` | Build 28 full rehearsal in the live order (needs the permit repo and the shared item 11 files) |
+| `tests/run_build30.sh`, `tests/build30_*.sql`, `tests/auth_columns.sql` | Build 30: before/after comparison of what every role sees and does, then the roles, grid and employee ID checks |
 
 The SQL from builds 20 and 21 and earlier is also needed for a new database and is not in this repository.
 
 ## Status
+
+Build 30 is ready: run `migration_build30.sql` (after `migration_build28.sql` and the permit app's Build 14 files), then upload `build30/`. Do not run `migration_build27.sql` or `migration_build28.sql` again after it: they would put old role names back into some security rules.
 
 Build 28 is live (with permit Build 11). Build 29 is ready: upload `build29/`, no database step. Its checks pass: 18 + 19 + 45 code, 30 + 46 + 32 screen.
 
