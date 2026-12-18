@@ -42,7 +42,7 @@
   P.delete = function(){ this.op = 'delete'; return this; };
   P.run = function(){
     // Tables that only exist once a later database file has run: missing unless seeded.
-    if(!(this.t in S.db) && ['permit_member_towers'].includes(this.t)) return { data: null, error: { message: 'relation "public.' + this.t + '" does not exist', code: '42P01' } };
+    if(!(this.t in S.db) && ['permit_member_towers', 'job_roles', 'permissions', 'role_permissions'].includes(this.t)) return { data: null, error: { message: 'relation "public.' + this.t + '" does not exist', code: '42P01' } };
     const all = S.db[this.t] = S.db[this.t] || [];
     const match = (r)=>this.f.every(fn=>fn(r));
     let out;
@@ -85,6 +85,14 @@
         r.towers = clone(args.p_towers || []); if(args.p_all != null) r.all_locations = !!args.p_all; save(); return ok(null); }
       if(name === 'save_headcount'){ const l = S.db.daily_headcount = S.db.daily_headcount || [];
         l.push({ site_id: args.p_site || null, day: args.p_day, contractor: '', headcount: args.p_total, entered_by_name: S.user.full_name, entered_at: new Date().toISOString() }); save(); return ok(null); }
+      // Build 30: permissions grid and employee ID sign-ins (only when the grid tables are seeded)
+      if(name === 'my_permissions' && S.db.role_permissions){ const me = (S.db.profiles || []).find(x=>x.id === S.user.id) || {};
+        return ok(me.role === 'admin' ? (S.db.permissions || []).map(x=>x.key) : S.db.role_permissions.filter(x=>x.role === me.role).map(x=>x.permission)); }
+      if(name === 'admin_create_user' && S.db.role_permissions){
+        if((S.db.profiles || []).some(x=>String(x.employee_id || '').toLowerCase() === String(args.p_employee_id).toLowerCase())) return Promise.resolve({ data: null, error: { message: 'Employee ID ' + args.p_employee_id + ' is already in use' } });
+        const id = uid(); S.db.profiles.push({ id, email: String(args.p_employee_id).toLowerCase() + '@staff.invalid', full_name: args.p_full_name, role: args.p_role, status: 'approved', employee_id: args.p_employee_id, locations: [], created_at: new Date().toISOString() });
+        (args.p_sites || []).forEach(sid=>S.db.memberships.push({ user_id: id, site_id: sid, module: 'observations', role: 'viewer' })); save(); return ok(args.p_password || 'Abcd-efgh-jkmn'); }
+      if(name === 'admin_set_employee_id' && S.db.role_permissions){ const u = (S.db.profiles || []).find(x=>x.id === args.p_user); if(u){ u.employee_id = args.p_employee_id; if(args.p_switch_login) u.__moved = true; } save(); return ok(null); }
       if(name === 'admin_site_create'){ const id = uid(); (S.db.sites = S.db.sites || []).push({ id, code: args.p_code, name: args.p_name, active: true }); save(); return ok(id); }
       return ok(Object.prototype.hasOwnProperty.call(S.rpc, name) ? (name === 'next_report_number' ? S.rpc[name]++ : S.rpc[name]) : null);
     },
@@ -99,7 +107,7 @@
       getSession: ()=>ok({ session: session() }),
       getUser: ()=>ok({ user: S.signedIn ? user() : null }),
       onAuthStateChange: (cb)=>{ listeners.push(cb); setTimeout(()=>cb(S.signedIn ? 'INITIAL_SESSION' : 'INITIAL_SESSION', session()), 0); return { data: { subscription: { unsubscribe(){} } } }; },
-      signInWithPassword: ()=>{ S.signedIn = true; save(); setTimeout(()=>listeners.forEach(cb=>cb('SIGNED_IN', session())), 0); return ok({ session: session(), user: user() }); },
+      signInWithPassword: (a)=>{ (S.calls = S.calls || []).push({ name: 'signInWithPassword', args: { email: a && a.email } }); S.signedIn = true; save(); setTimeout(()=>listeners.forEach(cb=>cb('SIGNED_IN', session())), 0); return ok({ session: session(), user: user() }); },
       signOut: ()=>{ S.signedIn = false; save(); listeners.forEach(cb=>cb('SIGNED_OUT', null)); return ok(null); },
       signUp: ()=>ok({ user: null }), resetPasswordForEmail: ()=>ok({}), updateUser: ()=>ok({ user: user() }),
       mfa: {
